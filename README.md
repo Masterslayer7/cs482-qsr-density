@@ -33,6 +33,7 @@ Only edit your own notebooks; this keeps merges conflict-free.
 
 ## Handoff contract (A → B)
 
+- Scope: 50 states + DC (state FIPS ≤ 56); Puerto Rico dropped
 - File: `data/processed/zcta_model.csv`, one row per ZCTA
 - `zcta`: ID, not a feature
 - `state`: group label for `GroupKFold` / held-out states, not a feature
