@@ -35,7 +35,8 @@ Every abbreviation, code and column name used in this project.
 - **ESTAB**: number of establishments (physical business locations) in that ZIP and industry
 - **NAICS2017_LABEL**: text name of the NAICS code
 - **zip code**: the ZIP the establishments are in
-- A ZIP missing from CBP has 0 establishments (CBP only lists ZIPs with at least one)
+- Smallest published `ESTAB` is 3; counts fall smoothly from 3 upward (no pile-up), so ZIP + code pairs with 1–2 establishments are not published
+- A ZIP missing from CBP therefore has **fewer than 3** establishments of that code (0, 1 or 2), not necessarily 0
 
 ## ACS variable codes
 
