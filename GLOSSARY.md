@@ -59,6 +59,28 @@ Every abbreviation, code and column name used in this project.
 | `B25003_001E` | `occupied_units` | Occupied housing units (denominator for renter rate) |
 | `B25003_003E` | `renter_occupied` | Renter-occupied housing units |
 
+## Engineered features
+
+| Feature | Formula | Undefined (NaN) when |
+|---|---|---|
+| `poverty_rate` | `below_poverty / poverty_universe` | no one with poverty status determined |
+| `bachelors_share` | `bachelors / pop_25_plus` | no residents 25+ |
+| `transit_share` | `commute_transit / workers` | no workers |
+| `walk_share` | `commute_walked / workers` | no workers |
+| `renter_share` | `renter_occupied / occupied_units` | no occupied homes |
+| `worker_share` | `workers / population` | never (population > 0 after filters) |
+| `pop_density` | `population / land_sqmi` (people per sq mi) | never |
+| `acs_missing` | 1 if any ACS feature is missing or undefined, else 0 | never |
+
+- Rates are fractions from 0 to 1, not percentages
+- Transformed names in the model table:
+  - `log_<name>` = `log1p(<name>)`: `log_population`, `log_pop_density`, `log_median_hh_income`
+  - `sqrt_<name>` = square root: `sqrt_poverty_rate`, `sqrt_bachelors_share`, `sqrt_transit_share`, `sqrt_walk_share`, `sqrt_renter_share`
+  - `avg_household_size` keeps its name but is capped to [1.44, 4.22] (training 1st / 99th percentiles)
+- **Skew**: asymmetry of a distribution; 0 = symmetric, > 1 = long right tail
+- **Capping (winsorizing)**: moving values beyond a bound to the bound itself
+- **Spearman ρ (rho)**: rank correlation from −1 to 1; robust to skew and outliers, used for the correlation heatmaps
+
 ## ACS missing-value codes
 
 - **-666666666**: estimate could not be computed (too few survey responses in that area). Treat as missing (NaN)

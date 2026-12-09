@@ -1,0 +1,23 @@
+section,data,action,rows_before,rows_after,reason
+Load and fix types,ACS,drop NAME; rename codes; text -> numeric,33772,33772,API returns strings; NAME duplicates the ZCTA ID
+Load and fix types,CBP,stack 722513 + 722515; estab text -> int,21392,21392,one table for both QSR codes; API returns strings
+Load and fix types,Relationship,keep 4 columns; drop blank-ZCTA rows; areas text -> int,47863,46960,blank-ZCTA rows are county land outside any ZCTA
+Load and fix types,Relationship,keep 4 columns; drop blank-ZCTA rows; areas text -> int,47863,46960,blank-ZCTA rows are county land outside any ZCTA
+Target construction,CBP,pivot to one row per ZIP; qsr_count = 722513 + 722515,21392,13330,one target value per ZIP
+Target construction,CBP,drop ZIPs with no matching ZCTA,13330,13272,no ACS features (PO-box / single-business ZIPs)
+Target construction,ACS + CBP,left join on ZCTA; no CBP row -> qsr_count = 0,33772,33772,CBP omits ZIP + code pairs with fewer than 3 establishments
+State and land area,Relationship,one row per ZCTA: county with largest land overlap,46960,33791,ZCTAs overlap several counties; need one state per ZCTA
+State and land area,Main table,join state + land_sqmi on ZCTA,33772,33772,every ACS ZCTA is in the relationship file
+Row filters,Main table,drop Puerto Rico (state FIPS 72),33772,33640,different market; one unusual group in the state split; scope is U.S. states
+Row filters,Main table,drop ZCTAs with population 0,33640,33050,rates undefined; QSR demand there comes from non-residents
+Missing values,Main table,"replace 3,515 ACS codes -666666666 with NaN",33050,33050,"code means too few survey responses, not a real value"
+Feature engineering,Main table,add 6 rates + pop_density; denominator 0 -> NaN,33050,33050,rates describe the kind of place independent of size; density splits city from rural
+Feature engineering,Main table,add acs_missing flag (any ACS feature missing or undefined),33050,33050,missingness is linked to the target; lets models use it
+Feature engineering,Main table,drop 10 columns: raw counts + land_sqmi,33050,33050,replaced by rates and density; land_sqmi = population / density
+Train/test split,Main table,"hold out ~20% of states (GroupShuffleSplit, seed 42)",33050,33050,neighboring ZCTAs share markets; test on unseen states
+Distributions,Main table,"log1p: population, pop_density, median_hh_income",33050,33050,count/dollar features with training skew > 1
+Distributions,Main table,"sqrt: poverty_rate, bachelors_share, transit_share, walk_share, renter_share",33050,33050,share features with training skew > 1
+Distributions,Main table,"cap avg_household_size to [1.44, 4.22] (615 values)",33050,33050,group-housing outliers; bounds from training 1st/99th percentiles
+Imputation and scaling,Main table,"IterativeImputer fit on train; filled 4,958 values",33050,33050,predict each gap from the other features; keeps every row
+Imputation and scaling,Main table,StandardScaler fit on train; 11 features,33050,33050,"one scale for linear, Poisson and neural-network models"
+Export,zcta_model.csv,write final table; read back and compare,33050,33050,handoff file for Person B

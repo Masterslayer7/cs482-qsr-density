@@ -39,13 +39,15 @@ Only edit your own notebooks; this keeps merges conflict-free.
 - File: `data/processed/zcta_model.csv`, one row per ZCTA
 - `zcta`: ID, not a feature
 - `state`: group label for `GroupKFold` / held-out states, not a feature
-- `split`: `train` / `test`; test = ~20% of states, `GroupShuffleSplit(random_state=42)`
+- `split`: `train` / `test`; test = 11 of 51 states, `GroupShuffleSplit(test_size=0.2, random_state=42)`
+  - Test states: AR, ID, IL, KY, MS, NJ, NM, NY, SC, TX, VA (9,404 rows, 28.5%)
+  - Train: 40 states, 23,646 rows
 - `qsr_count`: target (722513 + 722515 establishments)
   - 0 = fewer than 3 of each code (CBP does not publish smaller counts); ~60% of rows
   - Heavily right-skewed (skew ≈ 2.9); consider `log1p` or a Poisson loss
 - All remaining columns: model-ready features, transforms and scaling fit on `train` rows only
   - Missing ACS values filled with `IterativeImputer` (fit on `train` rows)
-  - `acs_missing` (0/1): income, age or household size was missing before filling; a normal feature
+  - `acs_missing` (0/1): an ACS feature was missing or undefined (zero denominator) before filling; a normal feature
 - Preprocessing decisions (dropped columns, transforms, why): `data/processed/README.md`
 - Column names are frozen once the final version is pushed
 
