@@ -54,7 +54,6 @@ df = pd.read_csv("data/processed/zcta_model.csv", dtype={"zcta": str, "state": s
 | Load and fix types | ACS | drop NAME; rename codes; text -> numeric | 33,772 | 33,772 | API returns strings; NAME duplicates the ZCTA ID |
 | Load and fix types | CBP | stack 722513 + 722515; estab text -> int | 21,392 | 21,392 | one table for both QSR codes; API returns strings |
 | Load and fix types | Relationship | keep 4 columns; drop blank-ZCTA rows; areas text -> int | 47,863 | 46,960 | blank-ZCTA rows are county land outside any ZCTA |
-| Load and fix types | Relationship | keep 4 columns; drop blank-ZCTA rows; areas text -> int | 47,863 | 46,960 | blank-ZCTA rows are county land outside any ZCTA |
 | Target construction | CBP | pivot to one row per ZIP; qsr_count = 722513 + 722515 | 21,392 | 13,330 | one target value per ZIP |
 | Target construction | CBP | drop ZIPs with no matching ZCTA | 13,330 | 13,272 | no ACS features (PO-box / single-business ZIPs) |
 | Target construction | ACS + CBP | left join on ZCTA; no CBP row -> qsr_count = 0 | 33,772 | 33,772 | CBP omits ZIP + code pairs with fewer than 3 establishments |
