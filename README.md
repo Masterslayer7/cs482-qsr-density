@@ -2,6 +2,8 @@
 
 Predicts quick-service restaurant (QSR) counts for U.S. ZIP Code Tabulation Areas (ZCTAs) from ACS demographics, then uses model residuals to flag underserved and saturated markets.
 
+Abbreviations, codes and column names: [GLOSSARY.md](GLOSSARY.md)
+
 ## Setup
 
 ```bash
