@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Milestone 2: Prior Work on QSR Density Modeling</title>
+<style>
+  @page { size: letter; margin: 0.7in 0.75in; }
+  body { font-family: "Calibri", "Segoe UI", Arial, sans-serif; font-size: 10.5pt; line-height: 1.32; color: #111; margin: 0; }
+  h1 { font-size: 16pt; margin: 0 0 2pt; }
+  .byline { color: #555; margin: 0 0 8pt; }
+  h2 { font-size: 12pt; margin: 9pt 0 3pt; border-bottom: 1px solid #ccc; padding-bottom: 1pt; }
+  p { margin: 0 0 4pt; }
+  ul, ol { margin: 0 0 4pt; padding-left: 18pt; }
+  li { margin: 0 0 1.5pt; }
+  code { font-family: Consolas, monospace; font-size: 9.5pt; background: #f2f2f2; padding: 0 2px; border-radius: 2px; }
+  a { color: #1a4fa0; text-decoration: none; }
+  table { border-collapse: collapse; margin: 3pt 0 5pt; font-size: 9.5pt; width: 100%; }
+  th, td { border: 1px solid #bbb; padding: 2pt 5pt; text-align: left; vertical-align: top; }
+  th { background: #eee; }
+  table.narrow { width: auto; }
+  .refs { font-size: 9pt; }
+  .refs ol { margin-bottom: 3pt; }
+  .refs p { margin: 2pt 0 1pt; }
+</style>
+</head>
+<body>
+
+<h1>Milestone 2: Prior Work on QSR Density Modeling</h1>
+<p class="byline">Yug Patel &middot; October 25, 2026</p>
+
+<h2>1. Dataset and Search Result</h2>
+<p>My project predicts quick-service restaurant (QSR) counts for 33,772 U.S. ZIP Code Tabulation Areas from demographics. It joins Census County Business Patterns (CBP) counts for NAICS 722513 (fast food/sandwich) and 722515 (snack/ice cream) with American Community Survey (ACS) 5-year data, then uses the model's errors to flag underserved and saturated markets.</p>
+<p>I found no published model, notebook or repository on this dataset. Searches of GitHub, Kaggle and Google Scholar turned up CBP tooling (download and imputation scripts) but no learning task on it. I therefore reviewed work on related datasets that share either the data source or the learning task: county-level CBP fast-food counts, chain store locations vs. Census demographics, Yelp restaurant survival, and academic count and site-selection models.</p>
+
+<h2>2. County-Level CBP Counts: Obesity Prediction</h2>
+<p>The USDA <a href="https://www.ers.usda.gov/data-products/food-environment-atlas/">Food Environment Atlas</a> publishes county fast-food counts taken from CBP limited-service restaurants, my NAICS 722513 target. Researchers use these counts as <em>inputs</em> to predict obesity; my project runs the other way.</p>
+<p><a href="https://github.com/TDLPoof/food-access-obesity-research">TDLPoof/food-access-obesity-research</a> tests whether the food environment predicts adult obesity in 3,110 counties beyond socioeconomic controls. Its best model reaches R&sup2; of 0.525 (RMSE 2.94 points) against a mean baseline at R&sup2; of &minus;0.02.</p>
+<p><strong>Models.</strong> The code (<code>src/model.py</code>) compares two regressors against a baseline that always predicts the training mean. ElasticNet is linear regression with a combined L1 (lasso) and L2 (ridge) penalty: L1 pushes weak coefficients to zero, and L2 shrinks correlated ones together, which keeps it stable when socioeconomic features overlap. XGBoost is gradient-boosted decision trees: it adds shallow trees one at a time, each fitted to the errors of the trees before it, so it can capture nonlinear effects and interactions. The two performed almost identically.</p>
+<p><strong>Evaluation.</strong> Counties are grouped by state (the first two FIPS digits), and <code>GroupKFold(5)</code> holds out a different fifth of the states in each fold, so every test is on states the model never saw. ElasticNet's penalty strength is tuned by a second, inner <code>GridSearchCV</code> that is also grouped by state. XGBoost runs with fixed settings, so the two models are not tuned equally.</p>
+<p><strong>Feature sets and errors.</strong> Features are added in four steps: socioeconomic controls, then food access, then the swamp ratio from <a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5708005/">Cooksey-Stowers et al. (2017)</a>, then outlet densities. Each step's drop in error shows what that group adds. Both models overpredict low-obesity counties and underpredict high-obesity ones.</p>
+<p><strong>Reuse.</strong> Neighboring ZIPs share markets, so random splits would overstate accuracy. I will hold out whole states and use nested feature sets to measure what each demographic group adds per segment.</p>
+
+<h2>3. Chain Store Locations vs. Census Demographics</h2>
+<p><a href="https://github.com/ankur715/Starbucks">ankur715/Starbucks</a> predicts whether a census tract has a Starbucks from ACS demographics and transit ridership, then recommends new sites. It is the closest existing version of my residual analysis. In <code>Starbucks_code.ipynb</code>:</p>
+<ul>
+  <li>1,473 tracts in Chicago, Philadelphia and Manhattan (16% with a Starbucks) are placed with <code>censusgeocode</code>. Features include population, income, rent, education, commute modes and station ridership.</li>
+  <li>Testing is leave-one-city-out: train on two cities, test on the third. <code>LogisticRegression</code> is tuned over L1/L2 penalties by <code>GridSearchCV</code> scored on ROC AUC (0.83&ndash;0.86).</li>
+  <li>Recommended sites are the five tracts <em>without</em> a Starbucks that have the highest <code>predict_proba</code>.</li>
+</ul>
+<p><strong>Comments on the code.</strong> Accuracy is reported without the majority-class baseline:</p>
+<table class="narrow">
+  <tr><th>Test city</th><th>Model accuracy</th><th>Always "no Starbucks"</th></tr>
+  <tr><td>Chicago</td><td>90.0%</td><td>88.5%</td></tr>
+  <tr><td>Philadelphia</td><td>91.4%</td><td>91.4%</td></tr>
+  <tr><td>Manhattan</td><td>75.7%</td><td>59.4%</td></tr>
+</table>
+<p>In Philadelphia the model adds nothing over the baseline. The Philadelphia and Manhattan cells also plot Chicago's confusion matrix (<code>cm_Chi</code>), a copy-paste error.</p>
+<p>Other projects are simpler. <a href="https://github.com/WaughB/Capstone">WaughB/Capstone</a> compares six methods for Starbucks counts per state, falling back to state level because city data was missing. <a href="https://github.com/khadkakrishna/starbucks-stores-analysis">khadkakrishna/starbucks-stores-analysis</a> ranks areas with a hand-weighted score. A <a href="https://www.kaggle.com/code/agilesifaka/explore-american-fast-food-restaurants-data">Kaggle notebook</a> joins a 10,000-row fast-food sample to Census data but only computes restaurants per person.</p>
+<p><strong>Reuse.</strong> "High predicted, low actual" is my residual logic applied to a yes/no label. I will apply it to counts per segment and report a baseline beside every metric.</p>
+
+<h2>4. Restaurant Survival from Neighborhood Features</h2>
+<p><a href="https://github.com/pranav-dahiya/Yelp">pranav-dahiya/Yelp</a> predicts whether a Yelp restaurant closes next year from non-text features measured against nearby competitors. On 36,855 restaurants, balanced to 8,065 per class, a neural network reaches about 71% accuracy (logistic regression 68%, prior best 67%).</p>
+<ul>
+  <li>Opening and closing years are estimated from first and last reviews, since Yelp's <code>is_open</code> flag reflects only release time.</li>
+  <li>Neighbors within 2 km come from a haversine <code>dist()</code> applied to every row, a brute-force O(n&sup2;) scan. The new <code>category_density</code> feature is the share of neighbors sharing a cuisine category; stars and review counts are divided by the neighborhood mean.</li>
+  <li>Features are standardized, reduced with PCA and classified with 10-fold cross-validation.</li>
+</ul>
+<p><strong>Comments on the code.</strong> Relative features are written back into the DataFrame inside the loop, so later neighborhood means mix raw values with ratios. The 3-point gain is also within the reported &plusmn;7-point spread.</p>
+<p><strong>Reuse.</strong> <code>category_density</code> maps onto my segment mix: the share of nearby QSRs that are snack/ice cream. I will compute it from ZIP centroids with a haversine <code>BallTree</code> instead of an O(n&sup2;) scan.</p>
+
+<h2>5. Academic Count and Site-Selection Models</h2>
+<ul>
+  <li><strong>Count regression.</strong> <a href="https://pubmed.ncbi.nlm.nih.gov/17884571/">Powell et al. (2007)</a> modeled fast-food and full-service restaurant counts in about 28,050 ZIP codes from 2000 Census data with negative binomial regression. It is my task, but with classical statistics only, one fast-food category, and coefficients rather than flagged ZIPs.</li>
+  <li><strong>Ranking sites.</strong> <a href="https://arxiv.org/abs/1306.1704">Geo-Spotting (KDD 2013)</a> ranks Manhattan areas for Starbucks, Dunkin' Donuts and McDonald's from 620,932 Foursquare check-ins. It combines a competitiveness feature (the share of nearby same-type places) with mobility features using SVR, M5 trees and RankNet, scored by NDCG@10 and Accuracy@X%. Combined models put the best location in the top 5% about half the time.</li>
+  <li><strong>Reverse direction.</strong> <a href="https://ideas.repec.org/a/nas/journl/v116y2019p15447-15452.html">Dong et al. (PNAS 2019)</a> predict neighborhood population and consumption from restaurant data in nine Chinese cities, explaining 90&ndash;95% of variation.</li>
+</ul>
+
+<h2>6. Techniques Not Covered in Class</h2>
+<table>
+  <tr><th>Technique</th><th>Found in</th><th>Use in my project</th></tr>
+  <tr><td>Group-held-out and nested cross-validation (<code>GroupKFold</code>, inner <code>GridSearchCV</code>)</td><td>TDLPoof</td><td>Hold out whole states so nearby ZIPs never sit in both train and test</td></tr>
+  <tr><td>ElasticNet (mixed L1/L2 penalty) in a <code>Pipeline</code> with <code>ColumnTransformer</code></td><td>TDLPoof</td><td>Regularized baseline; scaling fit inside each fold</td></tr>
+  <tr><td>Leave-one-city-out testing</td><td>ankur715</td><td>Check that the model transfers between regions</td></tr>
+  <tr><td>Ranking unlabeled cases by <code>predict_proba</code></td><td>ankur715</td><td>Same idea as ranking ZIPs by residual</td></tr>
+  <tr><td>Haversine distance and radius-based neighbor features</td><td>pranav-dahiya</td><td>Neighbor QSR counts and segment shares, via <code>BallTree</code></td></tr>
+  <tr><td>PCA before classification</td><td>pranav-dahiya</td><td>Reduce correlated ACS rates before clustering</td></tr>
+  <tr><td>Negative binomial count regression</td><td>Powell et al.</td><td>Main count model for zero-heavy, over-dispersed targets</td></tr>
+  <tr><td>Learning to rank (RankNet) and NDCG / Accuracy@X%</td><td>Geo-Spotting</td><td>Score the underserved-ZIP list as a ranking, not only by RMSE</td></tr>
+</table>
+
+<h2>7. Gaps and Proposed Contribution</h2>
+<p>No reviewed work combines national ZIP-level coverage, separate QSR segments and validated gap detection.</p>
+<table>
+  <tr><th>Gap in prior work</th><th>My extension</th></tr>
+  <tr><td>County, state or single-city scope</td><td>All 33,772 ZCTAs nationally</td></tr>
+  <tr><td>Fast food as one category</td><td>Separate models for 722513 and 722515, plus their mix</td></tr>
+  <tr><td>Coefficients or yes/no labels as output</td><td>Per-segment residuals ranked to flag underserved and saturated ZIPs</td></tr>
+  <tr><td>Recommendations never checked</td><td>2018 &rarr; 2023 backtest</td></tr>
+  <tr><td>Random splits; accuracy without baselines</td><td>State-grouped cross-validation; baselines beside every metric</td></tr>
+  <tr><td>ZIPs treated as isolated</td><td>Neighbor QSR counts and segment shares</td></tr>
+</table>
+<p><strong>Backtest (main novelty).</strong> Train on 2018 CBP + ACS data and rank ZIPs by how far they fall below prediction. Then test, with 2023 CBP counts, whether flagged ZIPs gained more QSRs than similar unflagged ZIPs, scoring the list with NDCG and Accuracy@X%. Models compared: Poisson and negative binomial regression against random forest and gradient boosting with Poisson loss.</p>
+
+<div class="refs">
+<h2>References</h2>
+<p><strong>Code</strong></p>
+<ol>
+  <li>TDLPoof. <em>food-access-obesity-research</em>. <a href="https://github.com/TDLPoof/food-access-obesity-research">github.com/TDLPoof/food-access-obesity-research</a></li>
+  <li>ankur715. <em>Starbucks</em> (Optimal Starbucks Location). <a href="https://github.com/ankur715/Starbucks">github.com/ankur715/Starbucks</a></li>
+  <li>Waugh, B. <em>Capstone: Predicting Starbucks Locations</em>. <a href="https://github.com/WaughB/Capstone">github.com/WaughB/Capstone</a></li>
+  <li>khadkakrishna. <em>starbucks-stores-analysis</em>. <a href="https://github.com/khadkakrishna/starbucks-stores-analysis">github.com/khadkakrishna/starbucks-stores-analysis</a></li>
+  <li>agilesifaka. <em>Explore American Fast Food Restaurants Data</em> (Kaggle). <a href="https://www.kaggle.com/code/agilesifaka/explore-american-fast-food-restaurants-data">kaggle.com/code/agilesifaka/explore-american-fast-food-restaurants-data</a></li>
+  <li>Dahiya, P. <em>Yelp</em> (restaurant closure prediction). <a href="https://github.com/pranav-dahiya/Yelp">github.com/pranav-dahiya/Yelp</a></li>
+</ol>
+<p><strong>Papers and data</strong></p>
+<ol>
+  <li>Powell, L. M., Chaloupka, F. J., &amp; Bao, Y. (2007). The availability of fast-food and full-service restaurants in the United States. <em>American Journal of Preventive Medicine</em>. <a href="https://pubmed.ncbi.nlm.nih.gov/17884571/">PubMed 17884571</a></li>
+  <li>Karamshuk, D., Noulas, A., Scellato, S., Nicosia, V., &amp; Mascolo, C. (2013). Geo-Spotting: Mining online location-based services for optimal retail store placement. <em>KDD 2013</em>. <a href="https://arxiv.org/abs/1306.1704">arXiv:1306.1704</a></li>
+  <li>Dong, L., Ratti, C., &amp; Zheng, S. (2019). Predicting neighborhoods' socioeconomic attributes using restaurant data. <em>PNAS</em>, 116(31), 15447&ndash;15452. <a href="https://ideas.repec.org/a/nas/journl/v116y2019p15447-15452.html">RePEc</a></li>
+  <li>Cooksey-Stowers, K., Schwartz, M. B., &amp; Brownell, K. D. (2017). Food swamps predict obesity rates better than food deserts in the United States. <em>IJERPH</em>. <a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5708005/">PMC5708005</a></li>
+  <li>USDA Economic Research Service. <em>Food Environment Atlas</em>. <a href="https://www.ers.usda.gov/data-products/food-environment-atlas/">ers.usda.gov</a></li>
+  <li>Datafiniti. <em>Fast Food Restaurants Across America</em> (Kaggle). <a href="https://www.kaggle.com/datasets/datafiniti/fast-food-restaurants">kaggle.com/datasets/datafiniti/fast-food-restaurants</a></li>
+</ol>
+</div>
+
+</body>
+</html>
