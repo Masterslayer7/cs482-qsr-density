@@ -13,6 +13,11 @@ uv run jupyter lab           # or open notebooks/ in VS Code and pick .venv as k
 
 - `data/raw/cbp_2023_722513.json`, `cbp_2023_722515.json`: Census CBP 2023 establishment counts by ZIP (committed)
 - `data/raw/acs5_2023_zcta.json`: ACS 2023 5-year demographics by ZCTA (committed)
+- `data/raw/tab20_zcta520_county20_natl.txt`: Census 2020 ZCTA-to-county relationship file (committed)
+  - Source: https://www2.census.gov/geo/docs/maps-data/data/rel2020/zcta520/tab20_zcta520_county20_natl.txt
+  - Pipe-delimited, UTF-8 with BOM (`encoding="utf-8-sig"`); drop rows with blank `GEOID_ZCTA5_20`
+  - State = first 2 digits of `GEOID_COUNTY_20`; 137 ZCTAs span 2+ states → take the county part with largest `AREALAND_PART`
+  - Land area (m²) = `AREALAND_ZCTA5_20` → population density
 - `data/processed/`: handoff files produced by `01_eda_preprocessing.ipynb` (committed)
 - Re-fetch raw data: put `CENSUS_API_KEY=...` in `.env`, then `uv run fetch_sample.py`
 
