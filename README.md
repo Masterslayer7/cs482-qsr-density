@@ -4,6 +4,8 @@ Predicts quick-service restaurant (QSR) counts for U.S. ZIP Code Tabulation Area
 
 Abbreviations, codes and column names: [GLOSSARY.md](GLOSSARY.md)
 
+Report plan (sections, owners, figure sources): [report/OUTLINE.md](report/OUTLINE.md)
+
 ## Setup
 
 ```bash
@@ -21,6 +23,9 @@ uv run jupyter lab           # or open notebooks/ in VS Code and pick .venv as k
   - State = first 2 digits of `GEOID_COUNTY_20`; 137 ZCTAs span 2+ states → take the county part with largest `AREALAND_PART`
   - Land area (m²) = `AREALAND_ZCTA5_20` → population density
 - `data/processed/`: handoff files produced by `01_eda_preprocessing.ipynb` (committed)
+- `data/processed/zcta_clusters.csv`: `zcta`, `cluster` (0–4), `cluster_name` from `03_clustering.ipynb`
+  - k-means fit on training rows only, so safe to join by `zcta` as an optional feature (one-hot) or to summarize residuals by cluster
+  - Clusters: Affluent suburbs, Dense urban neighborhoods, Small working towns, Tiny aging rural areas, Lower-income towns
 - Re-fetch raw data: put `CENSUS_API_KEY=...` in `.env`, then `uv run fetch_sample.py`
 
 ## Ownership
