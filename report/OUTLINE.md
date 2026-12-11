@@ -49,7 +49,7 @@ Milestone 3 report: structure, owners, and where every number and figure comes f
 - **Owner:** Yug
 - Table: member | notebooks | report sections | video parts
   - Yug: `01_eda_preprocessing.ipynb`, `03_clustering.ipynb`; Data, Preprocessing, Clustering
-  - Nate: `02_supervised.ipynb`; Supervised Experiments, Model Justification, Prior Work, Conclusion
+  - Nate: `02_supervised_1.ipynb`; Supervised Experiments, Model Justification, Prior Work, Conclusion
 
 ### Introduction
 - **Owner:** Yug drafts, Nate edits

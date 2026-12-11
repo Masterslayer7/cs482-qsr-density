@@ -33,7 +33,7 @@ uv run jupyter lab           # or open notebooks/ in VS Code and pick .venv as k
 | Notebook | Owner | Report sections |
 |---|---|---|
 | `notebooks/01_eda_preprocessing.ipynb` | Person A | Data knowledge, preprocessing, work distribution |
-| `notebooks/02_supervised.ipynb` | Person B | Model experiments, justification, prior-work comparison, conclusion |
+| `notebooks/02_supervised_1.ipynb` | Person B | Model experiments, justification, prior-work comparison, conclusion |
 | `notebooks/03_clustering.ipynb` | Person A | Unsupervised results |
 
 Only edit your own notebooks; this keeps merges conflict-free.

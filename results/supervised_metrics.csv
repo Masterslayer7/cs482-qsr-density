@@ -1,0 +1,8 @@
+Model,CV RMSE mean,CV RMSE std,CV MAE mean,CV MAE std,CV R2 mean,CV R2 std,Test RMSE,Test MAE,Test R2,Best params
+"XGBoost (count:poisson, counts)",8.5355,2.2759,3.8589,1.4144,0.7883,0.0291,9.8821,4.1319,0.79,"{'learning_rate': 0.1, 'max_depth': 4, 'n_estimators': 300, 'subsample': 0.8}"
+RandomForest (counts),8.5403,2.1757,3.9132,1.3793,0.7875,0.0267,9.9826,4.1471,0.7857,"{'max_depth': 20, 'max_features': 0.5, 'min_samples_leaf': 5}"
+"XGBoost (reg:squarederror, log1p target)",8.7814,2.4309,3.8377,1.4522,0.7767,0.0284,10.2815,4.2284,0.7727,"{'regressor__learning_rate': 0.05, 'regressor__max_depth': 4, 'regressor__n_estimators': 300, 'regressor__subsample': 0.8}"
+MLP (log1p target),8.8915,2.4885,3.8853,1.4812,0.7713,0.0284,10.0969,4.2577,0.7807,"{'regressor__alpha': 0.01, 'regressor__hidden_layer_sizes': (64,), 'regressor__learning_rate_init': 0.001}"
+PoissonRegressor (counts),8.9582,2.6103,4.2464,1.5245,0.7682,0.037,10.3778,4.6199,0.7684,{'alpha': 0.1}
+ElasticNet (log1p target),13.6774,3.9382,6.239,2.4619,0.4595,0.0744,15.1651,6.7746,0.5054,"{'regressor__alpha': 0.001, 'regressor__l1_ratio': 0.1}"
+Baseline: mean (DummyRegressor),18.9406,4.2937,13.3697,1.9969,-0.0546,0.0499,21.5931,13.8962,-0.0028,{}
