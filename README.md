@@ -6,6 +6,12 @@ Abbreviations, codes and column names: [GLOSSARY.md](GLOSSARY.md)
 
 Report plan (sections, owners, figure sources): [report/OUTLINE.md](report/OUTLINE.md)
 
+## Submission Notebook
+
+[QSR_Density_Modeling.ipynb](QSR_Density_Modeling.ipynb) is the single notebook submitted with the report. It combines the three working notebooks in run order (preprocessing → clustering → supervised modeling) and reproduces every result with **Run All** from the repository root (about 10 to 15 minutes).
+
+The notebooks in `notebooks/` are the working copies it was built from; if one changes, rebuild the merged notebook so the two stay in sync.
+
 ## Setup
 
 ```bash
@@ -59,4 +65,4 @@ Only edit your own notebooks; this keeps merges conflict-free.
 ## Reproducibility
 
 - `random_state=42` everywhere
-- Run order: `01` → `02` → `03`
+- Run order: `01` → `03` → `02` (`02` joins the cluster labels written by `03`)
