@@ -104,7 +104,7 @@ Every abbreviation, code and column name used in this project.
 
 - **EDA**: Exploratory Data Analysis; distributions, missing values, correlations before modeling
 - **log1p**: log(1 + x); compresses right-skewed values and works on 0
-- **Imputation**: filling missing values (we use the median of the training rows)
+- **Imputation**: filling missing values (we use `IterativeImputer`, which predicts each gap from the other features, fit on training rows)
 - **Scaling / StandardScaler**: rescale each feature to mean 0, standard deviation 1
 - **Leakage**: test data influencing training (e.g. scaling fit on all rows); avoided by fitting on train only
 - **Seed / `random_state=42`**: fixed randomness so results are reproducible
